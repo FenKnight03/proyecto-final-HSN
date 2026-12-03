@@ -3,7 +3,7 @@ from io import BytesIO
 
 import streamlit as st
 
-from data_loader import load_sales_data
+from data_loader import load_sales_data, load_uploaded_sales_data
 from metrics import calculate_kpis
 from visualizations import (
     revenue_over_time,
@@ -32,12 +32,45 @@ st.markdown(
 
 # CARGA DE DATOS
 
-try:
-    df = load_sales_data()
+st.sidebar.header("Fuente de datos")
+data_source = st.sidebar.radio(
+    "Selecciona el origen",
+    ["Datos procesados del proyecto", "Importar CSV raw"],
+)
 
-except (FileNotFoundError, ValueError) as error:
-    st.error(str(error))
-    st.stop()
+if data_source == "Importar CSV raw":
+    uploaded_file = st.sidebar.file_uploader(
+        "Selecciona un CSV de ventas",
+        type=["csv"],
+        help=(
+            "El CSV debe incluir fecha, id_producto, categoria, precio_unitario, "
+            "promocion_activa, dia_semana, temperatura_media y ventas_unidades. "
+            "Se aceptan fechas YYYY-MM-DD y DD/MM/YYYY."
+        ),
+    )
+    if uploaded_file is None:
+        st.info("Carga un CSV raw desde el panel lateral para consultar sus ventas.")
+        st.stop()
+
+    try:
+        df, quality_report = load_uploaded_sales_data(uploaded_file)
+    except (ImportError, ValueError) as error:
+        st.error(f"No se pudo importar el archivo: {error}")
+        st.stop()
+
+    st.caption(
+        f"Fuente: {uploaded_file.name} · "
+        f"{quality_report['estado_inicial']['registros']:,} filas recibidas · "
+        f"{len(df):,} filas después de limpiar. El archivo se procesa en memoria."
+    )
+    with st.expander("Ver resumen de limpieza"):
+        st.json(quality_report["acciones"])
+else:
+    try:
+        df = load_sales_data()
+    except (FileNotFoundError, ValueError) as error:
+        st.error(str(error))
+        st.stop()
 
 if df.empty:
     st.warning("El archivo no contiene registros.")
