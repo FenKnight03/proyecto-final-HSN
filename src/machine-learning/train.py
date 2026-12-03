@@ -1,5 +1,8 @@
 
 from pathlib import Path
+import json
+import joblib
+import sklearn
 
 import pandas as pd
 import plotly.express as px
@@ -24,7 +27,9 @@ from sklearn.metrics import (
 from preprocessing import (
     load_daily_data,
     prepare_dataset,
-    split_dataset
+    split_dataset,
+    FEATURE_COLUMNS,
+    TARGET_COLUMN
 )
 
 
@@ -37,6 +42,9 @@ REPORTS_PATH = (
 )
 
 REPORTS_PATH.mkdir(parents=True, exist_ok=True)
+MODELS_PATH = PROJECT_ROOT / "models"
+
+MODELS_PATH.mkdir(parents=True, exist_ok=True)
 
 
 # CONFIGURACIÓN
@@ -339,9 +347,61 @@ def main():
         y_test,
         predictions
     )
+    
+    save_model(
+    best_model,
+    best_name,
+    metrics,
+    df.loc[X_train.index, "fecha"]
+)
 
     print("\nENTRENAMIENTO FINALIZADO")
     print(f"Reportes generados en: {REPORTS_PATH}")
+
+
+# ALMACENAMIENTO DEL MODELO
+
+def save_model(best_model, best_name, metrics, training_dates):
+
+    model_path = MODELS_PATH / "best_model.joblib"
+
+    joblib.dump(best_model, model_path)
+
+    metadata = {
+        "modelo": best_name,
+        "tipo": "regresion",
+        "variable_objetivo": TARGET_COLUMN,
+        "variables_predictoras": FEATURE_COLUMNS,
+        "criterio_seleccion": "Menor MAE en validacion temporal",
+        "dataset": "sales_daily.csv",
+        "registros_entrenamiento": len(training_dates),
+        "fecha_inicio_entrenamiento": str(
+            training_dates.min().date()
+        ),
+        "fecha_fin_entrenamiento": str(
+            training_dates.max().date()
+        ),
+        "version_scikit_learn": sklearn.__version__,
+        "version_joblib": joblib.__version__,
+        "metricas_prueba": {
+            name: float(value)
+            for name, value in metrics.items()
+        }
+    }
+
+    metadata_path = MODELS_PATH / "model_metadata.json"
+
+    with open(metadata_path, "w", encoding="utf-8") as file:
+        json.dump(
+            metadata,
+            file,
+            indent=4,
+            ensure_ascii=False
+        )
+
+    print("\nMODELO ALMACENADO CORRECTAMENTE")
+    print(f"Modelo: {model_path}")
+    print(f"Metadatos: {metadata_path}")
 
 
 if __name__ == "__main__":
