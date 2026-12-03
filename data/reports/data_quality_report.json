@@ -1,0 +1,117 @@
+{
+  "archivo_origen": "C:\\Users\\Fenrir\\Desktop\\proyecto final HSN\\proyecto-final-HSN\\data\\raw\\sales_raw.csv",
+  "columnas_esperadas": [
+    "fecha",
+    "id_producto",
+    "categoria",
+    "precio_unitario",
+    "promocion_activa",
+    "dia_semana",
+    "temperatura_media",
+    "ventas_unidades"
+  ],
+  "columnas_faltantes": [],
+  "estado_inicial": {
+    "registros": 3670,
+    "columnas": [
+      "fecha",
+      "id_producto",
+      "categoria",
+      "precio_unitario",
+      "promocion_activa",
+      "dia_semana",
+      "temperatura_media",
+      "ventas_unidades"
+    ],
+    "tipos": {
+      "fecha": "str",
+      "id_producto": "str",
+      "categoria": "str",
+      "precio_unitario": "float64",
+      "promocion_activa": "int64",
+      "dia_semana": "str",
+      "temperatura_media": "float64",
+      "ventas_unidades": "float64"
+    },
+    "nulos_por_columna": {
+      "fecha": 0,
+      "id_producto": 0,
+      "categoria": 0,
+      "precio_unitario": 0,
+      "promocion_activa": 0,
+      "dia_semana": 0,
+      "temperatura_media": 15,
+      "ventas_unidades": 15
+    },
+    "duplicados_exactos": 20,
+    "fechas_invalidas": 0,
+    "precios_negativos": 15,
+    "ventas_negativas": 15,
+    "dias_semana_incorrectos": 30
+  },
+  "acciones": {
+    "duplicados_eliminados": 20,
+    "fechas_normalizadas": 30,
+    "dias_semana_recalculados": 30,
+    "precios_negativos_recuperados": 15,
+    "precios_nulos_imputados": 0,
+    "ventas_negativas_convertidas_a_nulo": 15,
+    "ventas_nulas_imputadas": 30,
+    "temperaturas_nulas_imputadas": 15,
+    "criterio_imputacion_precio_y_ventas": "mediana del mismo producto",
+    "criterio_imputacion_temperatura": "mediana global"
+  },
+  "estado_final": {
+    "registros": 3650,
+    "columnas": [
+      "fecha",
+      "id_producto",
+      "categoria",
+      "precio_unitario",
+      "promocion_activa",
+      "dia_semana",
+      "temperatura_media",
+      "ventas_unidades",
+      "ingreso_total"
+    ],
+    "tipos": {
+      "fecha": "datetime64[us]",
+      "id_producto": "str",
+      "categoria": "str",
+      "precio_unitario": "float64",
+      "promocion_activa": "int64",
+      "dia_semana": "str",
+      "temperatura_media": "float64",
+      "ventas_unidades": "float64",
+      "ingreso_total": "float64"
+    },
+    "nulos_por_columna": {
+      "fecha": 0,
+      "id_producto": 0,
+      "categoria": 0,
+      "precio_unitario": 0,
+      "promocion_activa": 0,
+      "dia_semana": 0,
+      "temperatura_media": 0,
+      "ventas_unidades": 0,
+      "ingreso_total": 0
+    },
+    "duplicados_exactos": 0,
+    "fechas_invalidas": 0,
+    "precios_negativos": 0,
+    "ventas_negativas": 0,
+    "dias_semana_incorrectos": 0,
+    "nulos_columnas_obligatorias": 0,
+    "ingresos_negativos": 0
+  },
+  "archivos_generados": {
+    "sales_clean": "C:\\Users\\Fenrir\\Desktop\\proyecto final HSN\\proyecto-final-HSN\\data\\processed\\sales_clean.csv",
+    "sales_daily": "C:\\Users\\Fenrir\\Desktop\\proyecto final HSN\\proyecto-final-HSN\\data\\processed\\sales_daily.csv",
+    "reporte_calidad": "C:\\Users\\Fenrir\\Desktop\\proyecto final HSN\\proyecto-final-HSN\\data\\reports\\data_quality_report.json"
+  },
+  "resumen_diario": {
+    "registros": 365,
+    "fecha_inicio": "2025-01-01",
+    "fecha_fin": "2025-12-31"
+  }
+}
