@@ -1,0 +1,29 @@
+{
+    "modelo": "Linear Regression",
+    "tipo": "regresion",
+    "variable_objetivo": "ingreso_total",
+    "variables_predictoras": [
+        "mes",
+        "dia_mes",
+        "dia_semana",
+        "es_fin_semana",
+        "mes_sin",
+        "mes_cos",
+        "dia_semana_sin",
+        "dia_semana_cos",
+        "promociones_activas",
+        "temperatura_media"
+    ],
+    "criterio_seleccion": "Menor MAE en validacion temporal",
+    "dataset": "sales_daily.csv",
+    "registros_entrenamiento": 292,
+    "fecha_inicio_entrenamiento": "2025-01-01",
+    "fecha_fin_entrenamiento": "2025-10-19",
+    "version_scikit_learn": "1.9.1",
+    "version_joblib": "1.6.0",
+    "metricas_prueba": {
+        "MAE": 540.7372152340262,
+        "RMSE": 733.9334535166477,
+        "R2": 0.8222517816665832
+    }
+}
