@@ -5,6 +5,7 @@ import streamlit as st
 
 from data_loader import load_sales_data, load_uploaded_sales_data
 from metrics import calculate_kpis
+from prediction import render_prediction
 from visualizations import (
     revenue_over_time,
     revenue_by_month,
@@ -22,7 +23,23 @@ st.set_page_config(
     page_icon="📊",
     layout="wide"
 )
+# NAVEGACIÓN DEL SISTEMA
 
+st.sidebar.header("Navegación")
+
+section = st.sidebar.radio(
+    "Selecciona una sección",
+    [
+        "Análisis de ventas",
+        "Predicción de ingresos"
+    ]
+)
+
+if section == "Predicción de ingresos":
+
+    render_prediction()
+
+    st.stop()
 st.title("Dashboard de análisis de ventas")
 
 st.markdown(
