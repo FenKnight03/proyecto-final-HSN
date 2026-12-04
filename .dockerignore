@@ -1,0 +1,31 @@
+
+# Control de versiones
+.git/
+.gitignore
+
+# Entornos virtuales
+venv/
+.venv/
+env/
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Configuración del editor
+.vscode/
+.idea/
+
+# Variables de entorno
+.env
+.env.*
+
+# Cachés y pruebas
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
