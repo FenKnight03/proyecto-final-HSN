@@ -1,5 +1,4 @@
 
-from datetime import date
 import os
 
 import requests
@@ -121,7 +120,7 @@ def request_prediction(
 
 # INTERFAZ DE PREDICCIÓN
 
-def render_prediction():
+def render_prediction(sales_df):
 
     st.header("Predicción de ingresos diarios")
 
@@ -132,10 +131,11 @@ def render_prediction():
     )
 
     st.info(
-        "El modelo fue entrenado con datos históricos "
-        "sintéticos de 2025. Los archivos CSV importados "
-        "y los filtros del dashboard no modifican "
-        "el entrenamiento del modelo."
+        "El modelo permanece entrenado con datos sintéticos de 2025. "
+        "Las fechas, promociones y temperaturas se toman del CSV importado; "
+        "el archivo no reentrena ni recalibra el modelo. "
+        "Por eso, esta estimación todavía refleja el patrón aprendido "
+        "con los datos sintéticos."
     )
 
     # ESTADO DEL SERVICIO
@@ -218,36 +218,43 @@ def render_prediction():
 
     st.divider()
 
-    # FORMULARIO DE PREDICCIÓN
+    # Los predictores se derivan exclusivamente de los registros importados.
+    daily_inputs = sales_df.groupby("fecha", as_index=False).agg(
+        ingreso_real=("ingreso_total", "sum"),
+        promociones_activas=("promocion_activa", "sum"),
+        temperatura_media=("temperatura_media", "mean"),
+    ).sort_values("fecha")
 
-    st.subheader("Generar nueva predicción")
+    st.subheader("Estimar ingresos con el CSV importado")
+    st.caption(
+        "Selecciona un día presente en el archivo. La predicción usa la fecha, "
+        "las promociones y la temperatura agregadas de ese día."
+    )
 
-    with st.form("prediction_form"):
+    selected_date = st.selectbox(
+        "Fecha del CSV",
+        options=daily_inputs["fecha"].tolist(),
+        format_func=lambda value: value.strftime("%Y-%m-%d"),
+        key="prediction_csv_date",
+    )
+    selected_row = daily_inputs.loc[
+        daily_inputs["fecha"] == selected_date
+    ].iloc[0]
 
-        fecha = st.date_input(
-            "Fecha de predicción",
-            value=date.today()
-        )
+    feature_col1, feature_col2 = st.columns(2)
+    feature_col1.metric(
+        "Promociones en el CSV",
+        int(selected_row["promociones_activas"]),
+    )
+    feature_col2.metric(
+        "Temperatura media del CSV",
+        f"{selected_row['temperatura_media']:.1f} °C",
+    )
 
-        promociones_activas = st.number_input(
-            "Promociones activas",
-            min_value=0,
-            value=3,
-            step=1,
-            help="Cantidad de productos con promoción activa."
-        )
-
-        temperatura_media = st.number_input(
-            "Temperatura media estimada (°C)",
-            min_value=-50.0,
-            max_value=60.0,
-            value=24.0,
-            step=0.5
-        )
-
-        submitted = st.form_submit_button(
-            "Generar predicción"
-        )
+    submitted = st.button(
+        "Predecir ingresos para esta fecha",
+        key="predict_imported_date",
+    )
 
     # RESULTADOS
 
@@ -258,9 +265,9 @@ def render_prediction():
             with st.spinner("Generando predicción..."):
 
                 result = request_prediction(
-                    fecha,
-                    promociones_activas,
-                    temperatura_media
+                    selected_date.date(),
+                    int(selected_row["promociones_activas"]),
+                    float(selected_row["temperatura_media"]),
                 )
 
         except RuntimeError as error:
@@ -271,25 +278,20 @@ def render_prediction():
 
         st.divider()
 
-        st.subheader("Resultado de la predicción")
+        st.subheader("Resultado para los datos importados")
 
-        st.metric(
-            "Ingreso diario estimado",
+        result_col1, result_col2 = st.columns(2)
+        result_col1.metric(
+            "Ingreso predicho",
             f"${result['ingreso_predicho']:,.2f}"
+        )
+        result_col2.metric(
+            "Ingreso observado en el CSV",
+            f"${selected_row['ingreso_real']:,.2f}"
         )
 
         st.write(
             f"**Fecha:** {result['fecha']}"
-        )
-
-        st.write(
-            f"**Promociones activas:** "
-            f"{result['promociones_activas']}"
-        )
-
-        st.write(
-            f"**Temperatura media:** "
-            f"{result['temperatura_media']} °C"
         )
 
         st.write(
