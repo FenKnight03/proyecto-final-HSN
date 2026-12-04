@@ -2,13 +2,13 @@
 
 **Fecha de revisión:** 2026-12-04  
 **Rama revisada:** `feature/docker-deployment`  
-**Commit revisado:** `0fa3d1c` (`Merge branch 'dev' into feature/docker-deployment`)
+**Commit revisado:** `aded6b7` (`corrigiendo errores de merge, se agregan otra vez los endpoints de data processing y se consolidan las rutas de ventas y predicción en una sola app FastAPI`)
 
 ## Resumen ejecutivo
 
-El proyecto ya tiene una aplicación Streamlit para consultar ventas, importar y limpiar un CSV raw en memoria y solicitar predicciones diarias mediante una API REST. `src/api/main.py` reúne ahora los endpoints de resumen de ventas y de predicción en una sola app FastAPI. También contiene los artefactos del modelo y configuración de dos servicios Docker. Los cambios de integración descritos abajo están en el working tree y todavía requieren commit.
+El proyecto ya tiene una aplicación Streamlit para consultar ventas, importar y limpiar un CSV raw en memoria y solicitar predicciones diarias mediante una API REST. `src/api/main.py` reúne los endpoints de resumen de ventas y de predicción en una sola app FastAPI. También contiene los artefactos del modelo y configuración de dos servicios Docker Compose. La configuración fue construida y ejecutada localmente con éxito según la evidencia recibida.
 
-La primera versión de Compose no pasaba la URL interna al dashboard ni incluía el modelo en la imagen de API. Esos dos puntos ya se corrigieron en los cambios locales de `compose.yaml` y `dockerfile.api`; también se agregó un healthcheck y dependencia por salud. El usuario confirmó que los contenedores actuales se alcanzan entre sí y que el endpoint `/health` responde. En esta revisión, además, se comprobaron los endpoints directamente en el entorno local. No se pudo reconstruir Docker desde esta sesión porque el comando Docker no está disponible aquí; falta validar una construcción limpia y el healthcheck de Compose con los cambios actuales.
+La configuración resultante pasa `docker compose config`; `docker compose up -d --build` construyó ambas imágenes, dejó la API `Healthy` e inició el dashboard. Desde el contenedor dashboard respondieron correctamente `/health` y `/sales/summary`, con 3,650 registros y $5,778,049.50 de ingresos. Después se ejecutó `docker compose down`, por lo que los contenedores y la red están detenidos/eliminados; las imágenes y los archivos locales permanecen. La prueba confirma el despliegue local y la comunicación entre servicios. Aún falta una llamada `POST /predict` desde Docker y una revisión del flujo de predicción en la interfaz con ambos servicios desplegados.
 
 ## Capacidades presentes
 
@@ -43,6 +43,8 @@ La primera versión de Compose no pasaba la URL interna al dashboard ni incluía
 - `compose.yaml` declara los servicios `dashboard` y `api` en una red privada. Publica el puerto del dashboard y expone internamente el de la API. Los cambios locales fijan `PREDICTION_API_URL=http://api:8000`, esperan el healthcheck de la API e incluyen un healthcheck que valida la disponibilidad del modelo.
 - Compose monta `./data` en ambos contenedores; la API recibe ese volumen en modo de solo lectura.
 - `dockerfile.api` ahora copia `models/` a la imagen para que `/health` pueda cargar modelo y metadatos tras una reconstrucción limpia.
+- La reconstrucción completa pasó en el entorno del usuario; la salida mostró ambas imágenes como `Built`, API como `Healthy` y dashboard como `Started`.
+- `docker compose down` se ejecutó al finalizar esa comprobación. Para volver a abrir la demo local se debe ejecutar `docker compose up -d` y visitar `http://localhost:8501`.
 
 ## Comparación con el estado objetivo
 
@@ -51,8 +53,8 @@ La primera versión de Compose no pasaba la URL interna al dashboard ni incluía
 | Importar y limpiar datos de prueba | Implementado por script y upload en dashboard | Validar archivos reales externos, mensajes de error y variaciones del esquema |
 | Visualizar/consultar ventas | Implementado con filtros, KPIs, gráficos y descargas | Verificación funcional y de presentación con datasets variados |
 | Entrenar y guardar modelo | Implementado; artefacto y metadatos presentes | Validar reproducibilidad y relevancia de métricas con los datos disponibles |
-| Solicitar predicción | Endpoint REST e interfaz Streamlit implementados | La URL interna está configurada localmente; falta verificar tras reconstruir |
-| Dos contenedores | Dockerfiles y Compose presentes; el usuario confirmó conectividad actual | Se añadieron copia del modelo y healthchecks; falta rebuild limpio y smoke test |
+| Solicitar predicción | Endpoint REST e interfaz Streamlit implementados; API responde health | Falta probar `POST /predict` desde el contenedor y mostrar el resultado desde la interfaz usando Compose |
+| Dos contenedores | Build Compose exitoso; API Healthy; dashboard Started; `/health` y `/sales/summary` accesibles entre servicios | Reabrir la demo cuando se vaya a presentar; guardar la evidencia/comandos |
 | API para datos | `GET /sales/summary` consulta el CSV procesado | Confirmar si se requiere además un endpoint que reciba y limpie un raw; el upload actual es de Streamlit |
 
 ## Conflictos y riesgos identificados
@@ -65,21 +67,19 @@ La primera versión de Compose no pasaba la URL interna al dashboard ni incluía
 | Alcance por confirmar | Existe `GET /sales/summary`, pero no una ruta que procese un archivo raw. | Aclarar si se necesita procesamiento por REST además del upload disponible en Streamlit. |
 | Datos de prueba | El modelo declara entrenamiento con ventas sintéticas de un año y variables agregadas diarias. | Las métricas describen el dataset de prueba y no acreditan desempeño con datos comerciales externos. |
 | Contrato de importación | El upload exige nombres exactos de ocho columnas y tipos/formats esperados. | CSV externos con otros encabezados o convenciones necesitan mapeo o normalización previa. |
-| Pruebas | `tests/` no contiene archivos. Se comprobaron localmente health, resumen, predicción y rutas registradas; el usuario confirmó que sus contenedores actuales se comunican. | Falta una reconstrucción limpia y verificación integrada del Compose actualizado. |
+| Pruebas | `tests/` no contiene archivos. El usuario confirmó `compose config`, build/up de dos imágenes, salud y `/sales/summary`. La predicción funcionó directamente en el entorno local. | Completar el smoke test del endpoint de predicción dentro de Compose y el recorrido en la UI. |
 
 ## Fase de desarrollo
 
-El proyecto está en la **fase de integración y estabilización previa al despliegue**. Los módulos principales existen, y las inconsistencias de URL interna y empaquetado del modelo ya están corregidas en el working tree. El usuario comprobó la red entre contenedores y la respuesta del endpoint `/health`. Falta reconstruir y comprobar el Compose con los cambios actuales, probar la ruta `/sales/summary` dentro del contenedor y confirmar si hace falta un endpoint REST para procesar raws.
+El proyecto ya alcanzó un **despliegue local de prueba con Docker Compose**: ambas imágenes se construyeron, la API pasó healthcheck, el dashboard arrancó y la API respondió desde el otro contenedor. Para presentarlo localmente es suficiente levantar de nuevo Compose y mostrar la aplicación. Para cerrar el hito técnico conviene probar también `POST /predict` y la pestaña de predicción desde la UI. Esto no equivale a una publicación pública: el repositorio no configura hosting, dominio, TLS, registro de imágenes ni CI/CD.
 
 ## Plan de acción propuesto
 
-1. **Aclarar el alcance del servicio de procesamiento.** Confirmar si `GET /sales/summary` satisface el endpoint de datos o se requiere una ruta REST que reciba y limpie un raw. El objetivo de despliegue actual declara dos servicios: dashboard y API.
-2. **Reconstruir los servicios con la configuración actual.** Ejecutar `docker compose config`, `docker compose up -d --build` y comprobar que el dashboard recibe `PREDICTION_API_URL` y que el modelo/metadata están en la imagen.
-3. **Probar las rutas integradas.** Consultar `/health`, `/sales/summary`, `/model-info` y `POST /predict` desde el contenedor dashboard y desde la interfaz.
-4. **Depurar los módulos por separado.** Revisar casos válidos e inválidos de limpieza, contrato de `sales_daily.csv`, validación del modelo, errores HTTP y comportamiento del dashboard cuando la API no está disponible.
-5. **Probar la integración local.** Verificar filtros, upload raw y exportaciones junto con predicción desde la interfaz.
-6. **Probar datos externos representativos.** Usar archivos sin datos sensibles y comparar columnas, fechas, separadores, codificación, vacíos, duplicados y rango de variables con el contrato actual.
-7. **Cerrar con evidencia y commits por hito.** Registrar comandos, resultados y limitaciones; actualizar README/guía de ejecución y hacer un commit después de que cada hito integrado esté revisado.
+1. **Terminar el smoke test Docker.** Hacer una petición `POST /predict` desde el servicio dashboard hacia `http://api:8000/predict` y confirmar el resultado en la sección de predicción del dashboard.
+2. **Revisar la demo local.** Ejecutar `docker compose up -d`, visitar `http://localhost:8501`, probar análisis, upload raw y predicción; dejar Compose levantado durante la presentación.
+3. **Promover código a `main`.** La rama local/remota `main` todavía apunta al commit inicial y es antecesora de `feature/docker-deployment`; se puede integrar mediante fast-forward o pull request. Hacer push a `main` publica el código en Git, pero no despliega la aplicación por sí solo.
+4. **Definir si se requiere publicación remota.** Si el entregable pide una URL pública, decidir proveedor/host y configurar registro de imágenes, variables, persistencia, dominio y TLS. Si basta la demostración del proyecto, Compose local cubre el despliegue solicitado.
+5. **Cerrar con evidencia y commits por hito.** Guardar salidas de comprobación y actualizar README cuando cambie el flujo.
 
 ## Diagrama del flujo actual y el objetivo inmediato
 
