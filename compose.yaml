@@ -1,0 +1,31 @@
+
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: dockerfile
+    image: sales-dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - sales-network
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: dockerfile.api
+    image: sales-api
+    expose:
+      - "8000"
+    volumes:
+      - ./data:/app/data:ro
+    networks:
+      - sales-network
+    restart: unless-stopped
+
+networks:
+  sales-network:
+    driver: bridge
