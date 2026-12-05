@@ -1,9 +1,10 @@
 
+import hashlib
 from io import BytesIO
 
 import streamlit as st
 
-from data_loader import load_sales_data, load_uploaded_sales_data
+from data_loader import load_uploaded_sales_data
 from metrics import calculate_kpis
 from prediction import render_prediction
 from visualizations import (
@@ -23,6 +24,53 @@ st.set_page_config(
     page_icon="📊",
     layout="wide"
 )
+
+# El CSV importado es obligatorio para acceder a cualquiera de las secciones.
+st.sidebar.header("Datos de ventas")
+uploaded_file = st.sidebar.file_uploader(
+    "Importa tu CSV de ventas",
+    type=["csv"],
+    help=(
+        "El CSV debe incluir fecha, id_producto, categoria, precio_unitario, "
+        "promocion_activa, dia_semana, temperatura_media y ventas_unidades. "
+        "Se aceptan fechas YYYY-MM-DD y DD/MM/YYYY."
+    ),
+)
+
+if uploaded_file is None:
+    st.title("Análisis y predicción de ventas")
+    st.info("Importa un CSV de ventas desde el panel lateral para comenzar.")
+    st.stop()
+
+try:
+    uploaded_bytes = uploaded_file.getvalue()
+    upload_key = hashlib.sha256(uploaded_bytes).hexdigest()
+    if st.session_state.get("uploaded_sales_key") != upload_key:
+        df, quality_report = load_uploaded_sales_data(
+            BytesIO(uploaded_bytes)
+        )
+        st.session_state["uploaded_sales_key"] = upload_key
+        st.session_state["uploaded_sales_df"] = df
+        st.session_state["uploaded_sales_report"] = quality_report
+
+    df = st.session_state["uploaded_sales_df"]
+    quality_report = st.session_state["uploaded_sales_report"]
+except (ImportError, ValueError) as error:
+    st.error(f"No se pudo importar el archivo: {error}")
+    st.stop()
+
+if df.empty:
+    st.warning("El CSV importado no contiene registros de ventas.")
+    st.stop()
+
+st.sidebar.caption(
+    f"{uploaded_file.name} · "
+    f"{quality_report['estado_inicial']['registros']:,} filas recibidas · "
+    f"{len(df):,} filas después de limpiar"
+)
+with st.sidebar.expander("Ver resumen de limpieza"):
+    st.json(quality_report["acciones"])
+
 # NAVEGACIÓN DEL SISTEMA
 
 st.sidebar.header("Navegación")
@@ -37,7 +85,7 @@ section = st.sidebar.radio(
 
 if section == "Predicción de ingresos":
 
-    render_prediction()
+    render_prediction(df)
 
     st.stop()
 st.title("Dashboard de análisis de ventas")
@@ -47,47 +95,7 @@ st.markdown(
 )
 
 
-# CARGA DE DATOS
-
-st.sidebar.header("Fuente de datos")
-data_source = st.sidebar.radio(
-    "Selecciona el origen",
-    ["Datos procesados del proyecto", "Importar CSV raw"],
-)
-
-if data_source == "Importar CSV raw":
-    uploaded_file = st.sidebar.file_uploader(
-        "Selecciona un CSV de ventas",
-        type=["csv"],
-        help=(
-            "El CSV debe incluir fecha, id_producto, categoria, precio_unitario, "
-            "promocion_activa, dia_semana, temperatura_media y ventas_unidades. "
-            "Se aceptan fechas YYYY-MM-DD y DD/MM/YYYY."
-        ),
-    )
-    if uploaded_file is None:
-        st.info("Carga un CSV raw desde el panel lateral para consultar sus ventas.")
-        st.stop()
-
-    try:
-        df, quality_report = load_uploaded_sales_data(uploaded_file)
-    except (ImportError, ValueError) as error:
-        st.error(f"No se pudo importar el archivo: {error}")
-        st.stop()
-
-    st.caption(
-        f"Fuente: {uploaded_file.name} · "
-        f"{quality_report['estado_inicial']['registros']:,} filas recibidas · "
-        f"{len(df):,} filas después de limpiar. El archivo se procesa en memoria."
-    )
-    with st.expander("Ver resumen de limpieza"):
-        st.json(quality_report["acciones"])
-else:
-    try:
-        df = load_sales_data()
-    except (FileNotFoundError, ValueError) as error:
-        st.error(str(error))
-        st.stop()
+st.caption(f"Fuente: {uploaded_file.name}. El archivo se procesa en memoria.")
 
 if df.empty:
     st.warning("El archivo no contiene registros.")
